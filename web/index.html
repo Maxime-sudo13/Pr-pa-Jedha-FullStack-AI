@@ -2192,14 +2192,12 @@ function maybeAutoDone(it) {
 /* ================================================================ Python (Pyodide) */
 const PYODIDE_CDN = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/";
 let pyReady = null, py = null, pyRun = null;
-/* Dans l'artefact Claude, seuls les fichiers de la page elle-même peuvent être téléchargés : Python y est donc
-   servi depuis le dossier py/ publié avec la page. Ailleurs (GitHub Pages), sans ce dossier, on prend le CDN. */
-async function pyodideBase() {
-  try {
-    const r = await fetch("py/pyodide-lock.json", { method: "HEAD", cache: "no-store" });
-    if (r.ok) return new URL("py/", location.href).href;
-  } catch (e) {}
-  return PYODIDE_CDN;
+const SITE = "https://maxime-sudo13.github.io/Pr-pa-Jedha-FullStack-AI/";
+/* Certains hébergements (l'artefact Claude) interdisent de télécharger depuis le CDN :
+   on le détecte tout de suite au lieu de laisser « Exécution… » tourner dans le vide. */
+async function cdnJoignable() {
+  try { await withTimeout(fetch(PYODIDE_CDN + "pyodide-lock.json"), 15000, "délai"); return true; }
+  catch (e) { return false; }
 }
 function withTimeout(promise, ms, message) {
   let t; const limite = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(message)), ms); });
@@ -2212,20 +2210,9 @@ function ensurePython(onStatus) {
   if (pyReady) return pyReady;
   pyReady = (async () => {
     onStatus && onStatus("Chargement de Python dans ton navigateur (une seule fois, environ 12 Mo)…");
-    const base = await pyodideBase();
-    if (base !== PYODIDE_CDN && !window.__pyFetch) {
-      /* les .zip et .whl sont publiés avec « .wasm » en plus (seul format binaire servi par l'artefact) */
-      window.__pyFetch = true;
-      const fetchOrig = window.fetch.bind(window);
-      window.fetch = (u, o) => {
-        const url = typeof u === "string" ? u : u instanceof URL ? u.href : u && u.url ? u.url : String(u);
-        if (url && url.startsWith(base) && /\.(whl|zip)$/.test(url)) return fetchOrig(url + ".wasm", o);
-        return fetchOrig(u, o);
-      };
-    }
-    if (typeof loadPyodide !== "function") await loadScript(base + "pyodide.js");
-    const options = base === PYODIDE_CDN ? { indexURL: base } : { indexURL: base, stdLibURL: base + "python_stdlib.zip.wasm" };
-    py = await withTimeout(loadPyodide(options), 120000, "le chargement de Python a pris plus de 2 minutes");
+    if (!(await cdnJoignable())) { const e = new Error("CDN bloqué"); e.bloque = true; throw e; }
+    if (typeof loadPyodide !== "function") await loadScript(PYODIDE_CDN + "pyodide.js");
+    py = await withTimeout(loadPyodide({ indexURL: PYODIDE_CDN }), 120000, "le chargement de Python a pris plus de 2 minutes");
     for (const [name, src] of Object.entries(C.labs)) py.FS.writeFile(name, src);
     py.FS.writeFile("runner.py", C.runner);
     py.runPython("import sys\nsys.path.insert(0, '.')\nimport pxshim, runner\nasync def _run(code, key, check, fresh):\n    return await runner.run_async(code, key, check if check else None, bool(fresh))");
@@ -2328,7 +2315,9 @@ function renderOutput(box, r) {
   }
   if (!box.children.length && !r.check) box.appendChild(h(`<div class="out"><div class="note">Exécuté, sans rien à afficher.</div></div>`));
 }
-const loadErr = e => `<div class="out err"><div class="head">Python n'a pas pu se charger</div><div class="hint">Vérifie ta connexion internet puis réessaie. Si le problème continue, ouvre la plateforme sur son site GitHub. Détail : ${esc(e.message || e)}</div></div>`;
+const loadErr = e => e && e.bloque
+  ? `<div class="out err"><div class="head">Python ne peut pas se charger ici</div><div class="hint">Cette page n'a pas le droit de télécharger Python (c'est le cas dans la version Claude de la plateforme), ou ta connexion est coupée. Ouvre cette leçon sur le site, où le code s'exécute : <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">ouvrir sur le site GitHub</a>. Ta progression est propre à chaque site.</div></div>`
+  : `<div class="out err"><div class="head">Python n'a pas pu se charger</div><div class="hint">Vérifie ta connexion internet puis réessaie. Si le problème continue, ouvre la leçon <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">sur le site GitHub</a>. Détail : ${esc(e.message || e)}</div></div>`;
 
 /* ================================================================ cellules */
 let execCount = 0;

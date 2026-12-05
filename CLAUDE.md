@@ -16,7 +16,6 @@
 | `build.py` | Construit `dist/` : markdown → HTML, LaTeX → SVG, blocs ```` ```viz nom ```` → animations |
 | `test_all.py` | Teste tous les blocs de code et tous les exercices |
 | `make_notebooks.py` | Génère un notebook par module et `CORRIGES.md` |
-| `tools/pyodide_local.py` | Copie Pyodide et ses paquets dans `dist/py/` pour l'artefact Claude (voir plus bas) |
 
 ## Ajouter une vague de contenu
 
@@ -28,11 +27,7 @@
 
 ## Python dans l'artefact Claude
 
-L'artefact interdit de télécharger depuis un CDN : Pyodide doit être publié avec la page, dans `py/`. `app.js` utilise `py/` s'il existe, sinon le CDN (GitHub Pages).
-
-1. Télécharge et décompresse `pyodide-0.28.3.tar.bz2` (releases GitHub de Pyodide), puis lance `python tools/pyodide_local.py <dossier pyodide>`.
-2. Le visualiseur refuse les `.zip` et `.whl` : le script les renomme en `.wasm` et `app.js` redirige les demandes.
-3. Publie `index.html`, `content.json`, `data/` et `py/` (environ 55 Mo, en deux envois sous 64 Mo). `dist/py/` n'est pas dans git.
+L'artefact interdit de télécharger depuis un CDN, donc Pyodide ne s'y charge pas. `app.js` le détecte tout de suite et propose d'ouvrir la leçon sur le site GitHub (constante `SITE`), où le code s'exécute.
 
 ## Règles de contenu
 

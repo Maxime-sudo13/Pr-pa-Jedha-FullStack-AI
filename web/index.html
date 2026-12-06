@@ -190,6 +190,9 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 80px; }
   margin: 0; padding: 10px 12px; border: 0; font: 400 14px/1.55 var(--mono); tab-size: 4;
   white-space: pre; overflow-wrap: normal; letter-spacing: 0;
 }
+/* le texte coloré doit avoir exactement la police du textarea, sinon le curseur se décale */
+.ed pre code, .prose .ed pre code { font: inherit; letter-spacing: inherit; font-variant-ligatures: none; padding: 0; border: 0; background: none; display: block; }
+.ed textarea { font-variant-ligatures: none; }
 .ed pre { pointer-events: none; overflow: hidden; min-height: 100%; padding-bottom: 18px; }
 .ed textarea { padding-bottom: 18px; }
 .ed textarea {

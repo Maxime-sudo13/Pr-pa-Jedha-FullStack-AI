@@ -180,9 +180,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 80px; }
 .table-wrap th { font-weight: 600; background: var(--code-bg); }
 
 /* cellules façon notebook */
-.cell { margin: 18px 0; display: grid; grid-template-columns: 54px 1fr; gap: 0 8px; }
-.gut { font-family: var(--mono); font-size: 12px; color: var(--accent); text-align: right; padding-top: 11px; white-space: nowrap; }
-.gut.out { color: var(--err); }
+.cell { margin: 18px 0; display: grid; grid-template-columns: 1fr; gap: 0; }
 .cellbox { min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--code-bg); overflow: hidden; }
 .cellbox:focus-within { border-color: var(--accent); }
 .ed { position: relative; }
@@ -205,7 +203,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 80px; }
 .cellbar .grow { flex: 1; }
 .cellbar .lang { font-family: var(--mono); font-size: 11px; color: var(--muted); padding: 0 4px; }
 .run { color: var(--accent); }
-.output { grid-column: 2; min-width: 0; }
+.output { grid-column: 1; min-width: 0; }
 .output:empty { display: none; }
 .out { margin-top: 6px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); overflow: hidden; }
 .out pre { margin: 0; padding: 10px 12px; font: 13px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto; }
@@ -246,7 +244,6 @@ table.df tbody th { color: var(--muted); font-weight: 500; }
 .status.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); background: color-mix(in srgb, var(--ok) 10%, var(--surface)); }
 .exo .prompt p { margin: 8px 0; }
 .exo .cell { grid-template-columns: 1fr; }
-.exo .gut { display: none; }
 .exo .output { grid-column: 1; }
 .verdict { margin-top: 6px; padding: 10px 12px; border-radius: 10px; font-weight: 600; font-size: 14px; }
 .verdict.ok { background: color-mix(in srgb, var(--ok) 12%, var(--surface)); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 40%, var(--line)); }
@@ -303,7 +300,6 @@ table.df tbody th { color: var(--muted); font-weight: 500; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .weeks, .extras { grid-template-columns: 1fr; }
   .cell { grid-template-columns: 1fr; }
-  .gut { display: none; }
   .output { grid-column: 1; }
   .prose { font-size: 16px; }
   .brand small { display: none; }
@@ -563,7 +559,6 @@ a.card:hover, .mod:hover, .wk:hover, .continue:hover { transform: translateY(-3p
 .cellbox { background: #040710; border-color: #15213f; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .02); transition: border-color .2s, box-shadow .2s; }
 .cellbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(59, 130, 255, .35), 0 0 30px rgba(59, 130, 255, .2); }
 .cellbar { background: rgba(10, 16, 32, .95); border-top-color: #15213f; }
-.gut { color: var(--accent-2); text-shadow: 0 0 10px rgba(0, 225, 255, .5); }
 .ed textarea { caret-color: var(--accent-2); }
 .out { background: rgba(5, 9, 19, .9); border-color: #15213f; }
 .verdict.ok { background: rgba(0, 240, 160, .08); border-color: rgba(0, 240, 160, .4); color: var(--ok); box-shadow: 0 0 22px rgba(0, 240, 160, .15); animation: rise .4s ease both; }
@@ -2198,6 +2193,22 @@ let pyReady = null, py = null, pyRun = null;
 const SITE = "https://maxime-sudo13.github.io/Pr-pa-Jedha-FullStack-AI/";
 /* Certains hébergements (l'artefact Claude) interdisent de télécharger depuis le CDN :
    on le détecte tout de suite au lieu de laisser « Exécution… » tourner dans le vide. */
+/* lien vers la même page du site, qui emporte la progression (le site la fusionne à l'ouverture) */
+function lienSite() {
+  let p = "";
+  try { p = btoa(unescape(encodeURIComponent(JSON.stringify(S)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); } catch (e) {}
+  return SITE + "#" + route() + (p ? "~p=" + p : "");
+}
+function importerProgression() {
+  const m = location.hash.match(/^#([^~]*)~p=([A-Za-z0-9_-]+)$/);
+  if (!m) return;
+  try {
+    const b = m[2].replace(/-/g, "+").replace(/_/g, "/");
+    const recu = JSON.parse(decodeURIComponent(escape(atob(b + "===".slice((b.length + 3) % 4)))));
+    if (recu && recu.v === 1) { S = merge(S, recu); localStorage.setItem(LS_KEY, JSON.stringify(S)); }
+  } catch (e) {}
+  history.replaceState(null, "", location.pathname + location.search + "#" + (m[1] || "accueil"));
+}
 async function cdnJoignable() {
   try { await withTimeout(fetch(PYODIDE_CDN + "pyodide-lock.json"), 15000, "délai"); return true; }
   catch (e) { return false; }
@@ -2319,14 +2330,13 @@ function renderOutput(box, r) {
   if (!box.children.length && !r.check) box.appendChild(h(`<div class="out"><div class="note">Exécuté, sans rien à afficher.</div></div>`));
 }
 const loadErr = e => e && e.bloque
-  ? `<div class="out err"><div class="head">Python ne peut pas se charger ici</div><div class="hint">Cette page n'a pas le droit de télécharger Python (c'est le cas dans la version Claude de la plateforme), ou ta connexion est coupée. Ouvre cette leçon sur le site, où le code s'exécute : <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">ouvrir sur le site GitHub</a>. Ta progression est propre à chaque site.</div></div>`
-  : `<div class="out err"><div class="head">Python n'a pas pu se charger</div><div class="hint">Vérifie ta connexion internet puis réessaie. Si le problème continue, ouvre la leçon <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">sur le site GitHub</a>. Détail : ${esc(e.message || e)}</div></div>`;
+  ? `<div class="out err"><div class="head">Python ne peut pas se charger ici</div><div class="hint">Cette page n'a pas le droit de télécharger Python (c'est le cas dans la version Claude de la plateforme), ou ta connexion est coupée. Ouvre cette leçon sur le site, où le code s'exécute : <a href="${esc(lienSite())}" target="_blank" rel="noopener">ouvrir sur le site GitHub</a>. Le lien emporte ta progression.</div></div>`
+  : `<div class="out err"><div class="head">Python n'a pas pu se charger</div><div class="hint">Vérifie ta connexion internet puis réessaie. Si le problème continue, ouvre la leçon <a href="${esc(lienSite())}" target="_blank" rel="noopener">sur le site GitHub</a>. Détail : ${esc(e.message || e)}</div></div>`;
 
 /* ================================================================ cellules */
-let execCount = 0;
 function makeLessonCell(code, nsKey) {
-  const cell = h(`<div class="cell"><div class="gut">In [ ]:</div><div class="cellbox"></div><div class="output" aria-live="polite"></div></div>`);
-  const box = $(".cellbox", cell), out = $(".output", cell), gut = $(".gut", cell);
+  const cell = h(`<div class="cell"><div class="cellbox"></div><div class="output" aria-live="polite"></div></div>`);
+  const box = $(".cellbox", cell), out = $(".output", cell);
   const ed = makeEditor(code, null, () => go());
   box.appendChild(ed.el);
   const bar = h(`<div class="cellbar"><button class="btn small run" type="button">▶ Exécuter</button><button class="btn small ghost" type="button" data-a="reset">Réinitialiser</button><button class="btn small ghost" type="button" data-a="copy">Copier</button><span class="grow"></span><span class="lang">python</span></div>`);
@@ -2338,7 +2348,7 @@ function makeLessonCell(code, nsKey) {
     const st = $(".st", out);
     try {
       const r = await runPython(ed.get(), nsKey, null, false, m => { if (st) st.textContent = m; });
-      execCount++; gut.textContent = `In [${execCount}]:`;
+      
       renderOutput(out, r); save();
     } catch (e) { out.innerHTML = loadErr(e); }
     btn.disabled = false;
@@ -2351,7 +2361,7 @@ function makeLessonCell(code, nsKey) {
 function makeStaticCell(code, lang) {
   const label = { pycode: "python · à exécuter sur ton ordinateur", bash: "terminal", markdown: "markdown", sql: "sql", yaml: "yaml", json: "json" }[lang] || lang;
   const hl = lang === "pycode" ? "python" : lang;
-  const cell = h(`<div class="cell"><div class="gut">${lang === "bash" ? "$" : ""}</div><div class="cellbox static"><pre><code>${highlight(code, hl)}</code></pre><div class="cellbar"><button class="btn small ghost" type="button">Copier</button><span class="grow"></span><span class="lang">${esc(label)}</span></div></div></div>`);
+  const cell = h(`<div class="cell"><div class="cellbox static"><pre><code>${highlight(code, hl)}</code></pre><div class="cellbar"><button class="btn small ghost" type="button">Copier</button><span class="grow"></span><span class="lang">${esc(label)}</span></div></div></div>`);
   $("button", cell).addEventListener("click", ev => copyText(code, ev.currentTarget));
   return cell;
 }
@@ -2374,7 +2384,7 @@ function makeExercise(ex, n, item) {
   const card = h(`<div class="card exo" id="${ex.id}">
     <div class="exo-h"><span class="num">Exercice ${n}</span><h3>${esc(ex.title)}</h3><span class="status">À faire</span></div>
     <div class="prompt">${ex.prompt}</div>
-    <div class="cell"><div class="gut"></div><div class="cellbox"></div><div class="output" aria-live="polite"></div></div>
+    <div class="cell"><div class="cellbox"></div><div class="output" aria-live="polite"></div></div>
     <div class="more"></div></div>`);
   const status = $(".status", card);
   const setStatus = () => { const ok = !!S.ex[ex.id]; status.textContent = ok ? "Réussi" : "À faire"; status.classList.toggle("ok", ok); };
@@ -2951,6 +2961,7 @@ window.addEventListener("hashchange", () => { const r = route(); if (r !== lastR
   try { C = await (await fetch("content.json")).json(); }
   catch (e) { app().innerHTML = `<div class="boot">Le contenu n'a pas pu se charger. Recharge la page.</div>`; return; }
   indexContent();
+  importerProgression();
   if ("speechSynthesis" in window) document.body.classList.add("can-listen");
   lastRoute = route();
   render();

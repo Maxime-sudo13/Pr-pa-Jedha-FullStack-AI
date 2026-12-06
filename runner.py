@@ -78,6 +78,9 @@ def _display(value, figs):
     return {"text": text}
 
 
+import warnings
+warnings.filterwarnings("ignore", message=".*non-interactive.*")   # plt.show() sous Agg : la figure est capturée plus bas
+
 def _mpl_figures():
     out = []
     if "matplotlib.pyplot" not in sys.modules:

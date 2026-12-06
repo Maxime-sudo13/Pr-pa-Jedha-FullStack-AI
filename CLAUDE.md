@@ -25,6 +25,10 @@
 4. Lance `python test_all.py`, `python web/assemble.py`, `python build.py`, `python make_notebooks.py`.
 5. Toute nouvelle bibliothèque utilisée par une leçon doit être ajoutée à la ligne `pip install` de `.github/workflows/pages.yml` (et à `requirements.txt`) : sinon les tests échouent sur GitHub et le site n'est pas publié.
 
+## Python dans l'artefact Claude
+
+L'artefact interdit de télécharger depuis un CDN, donc Pyodide ne s'y charge pas. `app.js` le détecte tout de suite et propose d'ouvrir la leçon sur le site GitHub (constante `SITE`), où le code s'exécute.
+
 ## Règles de contenu
 
 - Français, tutoiement, phrases courtes, exemples concrets. Les noms de modules suivent ceux de Jedha.

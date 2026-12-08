@@ -1,5 +1,9 @@
 # Prépa AI
 
+[![Vidéo de présentation de Prépa AI (40 s) : clique pour la regarder](docs/video/apercu.jpg)](docs/video/Prepa-AI-presentation.mp4)
+
+▶ **[Regarder la vidéo de présentation](docs/video/Prepa-AI-presentation.mp4)** (40 s, format vertical)
+
 **🌐 Le site : https://maxime-sudo13.github.io/Pr-pa-Jedha-FullStack-AI/**
 
 J'ai créé une plateforme d'apprentissage pour me préparer à la formation FullStack AI chez Jedha 💻🚀
